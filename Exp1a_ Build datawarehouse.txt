@@ -1,0 +1,183 @@
+Exp1a) Build datawarehouse
+
+Def:
+Here is a simple example of CSV, Excel, and SQL data that can be integrated in Apache Hop and loaded to target table of MySQL.
+
+1. products.csv
+
+Save as products.csv
+ProductID,ProductName,Category
+101,Laptop,Electronics
+102,Mouse,Electronics
+103,Keyboard,Electronics
+104,Chair,Furniture
+105,Table,Furniture
+
+2. customers.xlsx
+
+Create an Excel file named customers.xlsx with the following sheet:
+| CustomerID | CustomerName | City         |
+| ---------- | ------------ | ------------ |
+| 201        | Ravi         | Guntur       |
+| 202        | Sita         | Vijayawada   |
+| 203        | Kumar        | Ongole       |
+| 204        | Priya        | Narasaraopet |
+| 205        | Ramesh       | Tenali       |
+
+3. MySQL Source Table
+
+Step2:Create the source table:
+CREATE DATABASE SourceDW;
+USE SourceDW;
+
+CREATE TABLE Orders(
+OrderID INT PRIMARY KEY,
+ProductID INT,
+CustomerID INT,
+Quantity INT
+);
+
+INSERT INTO Orders VALUES
+(1,101,201,2),
+(2,102,202,5),
+(3,103,203,3),
+(4,104,204,1),
+(5,105,205,4);
+
+Step 3: Create the Data Warehouse Table
+CREATE TABLE SalesDW(
+OrderID INT,
+ProductName VARCHAR(50),
+CustomerName VARCHAR(50),
+Quantity INT
+);
+
+Step 4: Open Apache Hop
+
+Create a New Project.
+Step 5: Create a Pipeline
+
+Go to:
+
+File → New → Pipeline
+Step 6: Read Product Data
+
+Drag CSV File Input.
+
+Configure:
+
+File Name → products.csv
+Click Get Fields
+Output:
+
+|ProductID|ProductName|Category|
+Step 7: Read Customer Data
+
+Drag Microsoft Excel Input.
+
+Configure:
+
+File → customers.xlsx
+Sheet → Sheet1
+Click Get Fields
+
+Output:
+
+|CustomerID|CustomerName|City|
+
+Step 8: Read Orders Data
+
+Drag Table Input.
+
+Connect to MySQL.
+
+Query:  SELECT * FROM Orders;
+
+Step 9: Join Orders with Products
+
+Drag Stream Lookup, which is often easier for small datasets.
+
+click on lookup and browse lookupstream file(csvinput file)
+snd Main stream: Orders (MySQL)
+
+Lookup stream: Products (CSV)
+
+Match field:
+
+Orders.ProductID = Products.ProductID
+
+Return fields:
+
+ProductName
+Category
+
+The output becomes:
+|  ProductName | Category |
+| OrderID | ProductID | CustomerID | Quantity | ProductName | Category |
+| ------- | --------- | ---------- | -------- | ----------- | -------- |
+
+
+Step 10: Join the Result with Customers
+
+Step 3: Second Stream Lookup
+
+Main stream: Output from the first Stream Lookup
+
+Lookup stream: Customers (Excel)
+
+Match field:
+
+CustomerID = CustomerID
+
+Return fields:
+
+CustomerName
+City
+
+The output becomes
+| OrderID | ProductName | CustomerName | Category | City | Quantity |
+| ------- | ----------- | ------------ | -------- | ---- | -------- |
+
+Now the data from three different sources has been integrStep 11: Store the Integrated Data
+Products.csv -----------┐
+                        │
+                    Stream Lookup (ProductID)
+                        │
+Orders (MySQL) ---------┘
+                        │
+                        ▼
+                Orders + Product Details
+                        │
+Customers.xlsx ---------┐
+                        │
+                    Stream Lookup (CustomerID)
+                        │
+                        ▼
+               Integrated Data
+                        │
+                  Table Output
+                     SalesDW
+
+Drag Table Output.
+
+Table name:SalesDW
+click on table output and load salesDW.
+Run the pipeline.
+
+Apache Hop loads the integrated records into the warehouse.
+Step 12: View the Warehouse Data
+
+Run:SELECT * FROM SalesDW;
+| OrderID | ProductName | CustomerName | Quantity |
+| ------- | ----------- | ------------ | -------- |
+| 1       | Laptop      | Ravi         | 2        |
+| 2       | Mouse       | Sita         | 5        |
+| 3       | Keyboard    | Kumar        | 3        |
+| 4       | Chair       | Priya        | 1        |
+| 5       | Table       | Ramesh       | 4        |
+
+
+
+
+
+
